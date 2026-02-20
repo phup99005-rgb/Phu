@@ -1,0 +1,113 @@
+repeat wait() until game:IsLoaded()
+
+local Fluent = loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua"))()
+
+-- Tạo window chính
+local Window = Fluent:CreateWindow({
+    Title = "Demon Hub 🦖",
+    SubTitle = "Blox Fruits | Grok Pro 2026",
+    TabWidth = 160,
+    Size = UDim2.fromOffset(580, 460),
+    Acrylic = true,
+    Theme = "Dark"
+})
+
+-- Biến toggle auto farm
+getgenv().Demon = { AutoFarm = false }
+
+-- Hàm auto farm (bay đến mob + attack)
+local function StartAutoFarm()
+    spawn(function()
+        while getgenv().Demon.AutoFarm do
+            pcall(function()
+                local player = game.Players.LocalPlayer
+                local char = player.Character or player.CharacterAdded:Wait()
+                local hrp = char:WaitForChild("HumanoidRootPart")
+                
+                local closestMob = nil
+                local minDist = math.huge
+                for _, mob in pairs(workspace.Enemies:GetChildren()) do
+                    if mob:FindFirstChild("Humanoid") and mob.Humanoid.Health > 0 and mob:FindFirstChild("HumanoidRootPart") then
+                        local dist = (hrp.Position - mob.HumanoidRootPart.Position).Magnitude
+                        if dist < minDist then
+                            minDist = dist
+                            closestMob = mob
+                        end
+                    end
+                end
+                
+                if closestMob then
+                    hrp.CFrame = closestMob.HumanoidRootPart.CFrame * CFrame.new(0, 8, -5)  -- Bay đến mob, hơi lùi để đánh
+                    game:GetService("VirtualUser"):ClickButton1(Vector2.new(0,0))  -- Attack click
+                end
+            end)
+            task.wait(0.4)
+        end
+    end)
+end
+
+-- Tab Auto Farm
+local Tabs = { Farm = Window:AddTab({ Title = "Auto Farm", Icon = "dino" }) }
+
+Tabs.Farm:AddToggle("AutoFarmToggle", {
+    Title = "Auto Farm Level (Bay + Đánh Quái)",
+    Default = false,
+    Callback = function(v)
+        getgenv().Demon.AutoFarm = v
+        if v then
+            StartAutoFarm()
+            Fluent:Notify({Title="Demon Hub 🦖", Content="Auto Farm ON - Bay đi đánh quái!", Duration=5})
+        else
+            Fluent:Notify({Title="Demon Hub 🦖", Content="Auto Farm OFF", Duration=3})
+        end
+    end
+})
+
+-- Thêm thông báo load
+Fluent:Notify({Title="Demon Hub 🦖", Content="Loaded! Bật Auto Farm để bay đánh quái nha Phú! 🦖", Duration=8})
+
+-- === PHẦN THÊM NÚT MỞ/ĐÓNG MENU ===
+local ToggleGui = Instance.new("ScreenGui")
+ToggleGui.Name = "DemonToggleGui"
+ToggleGui.Parent = game.CoreGui
+ToggleGui.ResetOnSpawn = false
+
+local ToggleButton = Instance.new("TextButton")
+ToggleButton.Size = UDim2.new(0, 80, 0, 40)
+ToggleButton.Position = UDim2.new(0, 10, 0.5, -20)  -- Góc trái giữa màn hình, chỉnh vị trí nếu cần
+ToggleButton.BackgroundColor3 = Color3.fromRGB(30, 30, 50)
+ToggleButton.Text = "Demon 🦖"
+ToggleButton.TextColor3 = Color3.fromRGB(255, 100, 100)
+ToggleButton.Font = Enum.Font.GothamBold
+ToggleButton.TextSize = 18
+ToggleButton.BorderSizePixel = 0
+ToggleButton.Parent = ToggleGui
+
+-- Toggle visibility của Fluent window
+local isMenuOpen = true
+ToggleButton.MouseButton1Click:Connect(function()
+    isMenuOpen = not isMenuOpen
+    if isMenuOpen then
+        Window:Show()  -- Nếu Fluent có method Show, hoặc dùng Visible nếu custom
+        ToggleButton.Text = "Hide 🦖"
+        Fluent:Notify({Title="Demon Hub", Content="Menu mở lại!", Duration=2})
+    else
+        Window:Hide()  -- Hoặc set Window.Visible = false nếu lib hỗ trợ
+        ToggleButton.Text = "Open 🦖"
+        Fluent:Notify({Title="Demon Hub", Content="Menu đã đóng (click nút để mở lại)", Duration=3})
+    end
+end)
+
+-- Optional: Keybind để toggle (ví dụ RightShift)
+game:GetService("UserInputService").InputBegan:Connect(function(input)
+    if input.KeyCode == Enum.KeyCode.RightShift then
+        isMenuOpen = not isMenuOpen
+        if isMenuOpen then
+            Window:Show()
+            ToggleButton.Text = "Hide 🦖"
+        else
+            Window:Hide()
+            ToggleButton.Text = "Open 🦖"
+        end
+    end
+end)
